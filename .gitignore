@@ -1,0 +1,37 @@
+# Compiled outputs
+*.exe
+*.o
+*.obj
+*.out
+*.pdb
+*.ilk
+*.idb
+tracker
+
+# Visual Studio / MSVC
+.vs/
+*.sln
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+Debug/
+Release/
+x64/
+
+# Code::Blocks / MinGW
+*.cbp
+*.depend
+*.layout
+bin/
+obj/
+
+# macOS / Editor clutter
+.DS_Store
+.vscode/
+
+# Runtime student data files
+data/*
+!data/.gitkeep
+!data/*.example.*
+user_profile.txt
+expenses.csv
