@@ -66,8 +66,13 @@ int getSafeInt(const char *prompt, int min, int max) {
         if (fgets(line, sizeof(line), stdin) == NULL) {
             return min;
         }
+        if (strchr(line, '\n') == NULL) {
+            int c;
+            while ((c = getchar()) != '\n' && c != EOF) {}
+            printf("Input too long. Please try again.\n");
+            continue;
+        }
 
-        /* Strip trailing newline */
         line[strcspn(line, "\r\n")] = '\0';
         if (line[0] == '\0') {
             printf("Input cannot be empty. Please enter a number (%d-%d).\n", min, max);
@@ -75,7 +80,7 @@ int getSafeInt(const char *prompt, int min, int max) {
         }
 
         value = strtol(line, &endptr, 10);
-        if (*endptr != '\0' || value < min || value > max) {
+        if (isspace((unsigned char)line[0]) || *endptr != '\0' || value < min || value > max) {
             printf("Invalid input. Enter a whole number between %d and %d.\n", min, max);
             continue;
         }
@@ -84,28 +89,105 @@ int getSafeInt(const char *prompt, int min, int max) {
 }
 
 double getSafeDouble(const char *prompt, double min, double max) {
-    /* TODO: Implement crash-proof floating-point input using fgets + strtod. */
-    (void)prompt;
-    (void)min;
-    (void)max;
-    printf("[TODO - Module 1] getSafeDouble() not yet implemented.\n");
-    return 0.0;
+    char line[64];
+    char* endptr = NULL;
+    double value = 0.0;
+
+    while (1) {
+        printf("%s", prompt);
+        if (fgets(line, sizeof(line), stdin) == NULL) {
+            return min;
+        }
+        if (strchr(line, '\n') == NULL) {
+            int c;
+            while ((c = getchar()) != '\n' && c != EOF) {}
+            printf("Input too long. Please try again.\n");
+            continue;
+        }
+
+        line[strcspn(line, "\r\n")] = '\0';
+        if (line[0] == '\0') {
+            printf("Input cannot be empty. Please enter a number (%.2f-%.2f).\n", min, max);
+            continue;
+        }
+
+        value = strtod(line, &endptr);
+        if (isspace((unsigned char)line[0]) || *endptr != '\0' || !(value >= min && value <= max)) {
+            printf("Invalid input. Enter a number between %.2f and %.2f.\n", min, max);
+            continue;
+        }
+        return value;
+    }
 }
 
 void getSafeString(const char *prompt, char *buffer, size_t size) {
-    /* TODO: Implement non-empty string input (reject commas if needed for CSV). */
-    (void)prompt;
-    if (size > 0) {
-        buffer[0] = '\0';
+    if (buffer == NULL || size == 0) {
+        return;
     }
-    printf("[TODO - Module 1] getSafeString() not yet implemented.\n");
+
+    while (1) {
+        printf("%s", prompt);
+        if (fgets(buffer, (int)size, stdin) == NULL) {
+            buffer[0] = '\0';
+            return;
+        }
+        if (strchr(buffer, '\n') == NULL) {
+            int c;
+            while ((c = getchar()) != '\n' && c != EOF) {}
+            printf("Input too long (max %zu characters). Please try again.\n", size - 1);
+            continue;
+        }
+
+        buffer[strcspn(buffer, "\r\n")] = '\0';
+        if (buffer[0] == '\0') {
+            printf("Input cannot be empty. Please try again.\n");
+            continue;
+        }
+        else {
+            break;
+        }
+    }
 }
 
 void getSafePin(const char *prompt, char *pinBuffer, size_t size) {
-    /* TODO: Validate exactly 4 numeric digits ('0'-'9'). */
-    (void)prompt;
-    if (size >= PIN_LEN) {
-        strcpy(pinBuffer, "0000");
+    char line[64];
+
+    if (pinBuffer == NULL || size < PIN_LEN) {
+        return;
     }
-    printf("[TODO - Module 1] getSafePin() not yet implemented.\n");
+
+    while (1) {
+        printf("%s", prompt);
+        if (fgets(line, sizeof(line), stdin) == NULL) {
+            pinBuffer[0] = '\0';
+            return;
+        }
+        if (strchr(line, '\n') == NULL) {
+            int c;
+            while ((c = getchar()) != '\n' && c != EOF) {}
+            printf("PIN must be exactly %d digits.\n", PIN_LEN - 1);
+            continue;
+        }
+
+        line[strcspn(line, "\r\n")] = '\0';
+        if (strlen(line) != PIN_LEN - 1) {
+            printf("PIN must be exactly %d digits.\n", PIN_LEN - 1);
+            continue;
+        }
+
+        int is_all_digit = 1;
+        for (int i = 0; line[i] != '\0'; i++) {
+            if (!isdigit((unsigned char)line[i])) {
+                is_all_digit = 0;
+                break;
+            }
+        }
+        if (!is_all_digit) {
+            printf("PIN must contain digits only (0-9).\n");
+            continue;
+        }
+
+        memcpy(pinBuffer, line, PIN_LEN);
+        return;
+    }
 }
