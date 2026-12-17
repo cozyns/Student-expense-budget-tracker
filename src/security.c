@@ -1,4 +1,5 @@
 #include "tracker.h"
+#include <errno.h>
 
 /* =========================================================================
  * Module 1: Security & Validation
@@ -21,13 +22,22 @@ int saveUserProfile(const UserProfile *profile) {
 }
 
 void registerUser(UserProfile *profile) {
-    /* TODO: Prompt for student name, 4-digit PIN, and monthly budget,
-     * then call saveUserProfile(profile).
-     */
-    strcpy(profile->name, "Student");
-    strcpy(profile->pin, "1234");
-    profile->monthlyBudget = 500.00;
-    printf("[TODO - Module 1] registerUser() stub using default demo profile.\n");
+    char confirmPin[PIN_LEN];
+
+    getSafeString("Enter your name: ", profile->name, sizeof(profile->name));
+
+    while (1) {
+        getSafePin("Enter 4 digit PIN: ", profile->pin, sizeof(profile->pin));
+        getSafePin("Re-enter your PIN: ", confirmPin, sizeof(confirmPin));
+
+        if (strcmp(profile->pin, confirmPin) == 0) {
+            break;
+        }
+        else {
+            printf("PINs do not match. Please try again.\n");
+        }
+    }
+    profile->monthlyBudget = getSafeDouble("Enter your preferred monthly budget: ", 1.00, 9999.99);
 }
 
 int authenticateUser(const UserProfile *profile) {
@@ -56,6 +66,11 @@ void getCurrentDate(char *buffer, size_t size) {
     }
 }
 
+static void clearInputBuffer(void) {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF) {}
+}
+
 int getSafeInt(const char *prompt, int min, int max) {
     char line[64];
     char *endptr = NULL;
@@ -67,8 +82,7 @@ int getSafeInt(const char *prompt, int min, int max) {
             return min;
         }
         if (strchr(line, '\n') == NULL) {
-            int c;
-            while ((c = getchar()) != '\n' && c != EOF) {}
+            clearInputBuffer();
             printf("Input too long. Please try again.\n");
             continue;
         }
@@ -79,8 +93,9 @@ int getSafeInt(const char *prompt, int min, int max) {
             continue;
         }
 
+        errno = 0;
         value = strtol(line, &endptr, 10);
-        if (isspace((unsigned char)line[0]) || *endptr != '\0' || value < min || value > max) {
+        if (errno == ERANGE || isspace((unsigned char)line[0]) || *endptr != '\0' || value < min || value > max) {
             printf("Invalid input. Enter a whole number between %d and %d.\n", min, max);
             continue;
         }
@@ -99,8 +114,7 @@ double getSafeDouble(const char *prompt, double min, double max) {
             return min;
         }
         if (strchr(line, '\n') == NULL) {
-            int c;
-            while ((c = getchar()) != '\n' && c != EOF) {}
+            clearInputBuffer();
             printf("Input too long. Please try again.\n");
             continue;
         }
@@ -111,8 +125,9 @@ double getSafeDouble(const char *prompt, double min, double max) {
             continue;
         }
 
+        errno = 0;
         value = strtod(line, &endptr);
-        if (isspace((unsigned char)line[0]) || *endptr != '\0' || !(value >= min && value <= max)) {
+        if (errno == ERANGE || isspace((unsigned char)line[0]) || *endptr != '\0' || !(value >= min && value <= max)) {
             printf("Invalid input. Enter a number between %.2f and %.2f.\n", min, max);
             continue;
         }
@@ -121,7 +136,7 @@ double getSafeDouble(const char *prompt, double min, double max) {
 }
 
 void getSafeString(const char *prompt, char *buffer, size_t size) {
-    if (buffer == NULL || size == 0) {
+    if (buffer == NULL || size < 2) {
         return;
     }
 
@@ -132,20 +147,17 @@ void getSafeString(const char *prompt, char *buffer, size_t size) {
             return;
         }
         if (strchr(buffer, '\n') == NULL) {
-            int c;
-            while ((c = getchar()) != '\n' && c != EOF) {}
-            printf("Input too long (max %zu characters). Please try again.\n", size - 1);
+            clearInputBuffer();
+            printf("Input too long (max %lu characters). Please try again.\n", (unsigned long)(size - 1));
             continue;
         }
 
         buffer[strcspn(buffer, "\r\n")] = '\0';
-        if (buffer[0] == '\0') {
-            printf("Input cannot be empty. Please try again.\n");
+        if (buffer[0] == '\0' || isspace((unsigned char)buffer[0])) {
+            printf("Input cannot be empty or start with a space. Please try again.\n");
             continue;
         }
-        else {
-            break;
-        }
+        return;
     }
 }
 
@@ -163,8 +175,7 @@ void getSafePin(const char *prompt, char *pinBuffer, size_t size) {
             return;
         }
         if (strchr(line, '\n') == NULL) {
-            int c;
-            while ((c = getchar()) != '\n' && c != EOF) {}
+            clearInputBuffer();
             printf("PIN must be exactly %d digits.\n", PIN_LEN - 1);
             continue;
         }

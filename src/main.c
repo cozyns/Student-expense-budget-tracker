@@ -65,6 +65,11 @@ void setConsoleColor(ConsoleColor color) {
 #endif
 }
 
+static void clearScreen(void) {
+    printf("\033[2J\033[H");
+    fflush(stdout);
+}
+
 void pauseScreen(void) {
     int ch;
     printf("\nPress Enter to continue...");
@@ -96,6 +101,9 @@ int main(void) {
     }
 
     loadExpenses(expenses, &expenseCount, &nextId);
+
+    clearScreen();
+    printBanner();
 
     do {
         printMainMenu(&profile);
