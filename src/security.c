@@ -1,5 +1,4 @@
 #include "tracker.h"
-#include <errno.h>
 
 /* =========================================================================
  * Module 1: Security & Validation
