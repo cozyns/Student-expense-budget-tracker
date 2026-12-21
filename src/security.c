@@ -5,19 +5,79 @@
  * ========================================================================= */
 
 int loadUserProfile(UserProfile *profile) {
-    /* TODO: Read name, PIN, and monthlyBudget from PROFILE_FILE.
-     * Return 1 if loaded successfully, 0 if file does not exist or is invalid.
-     */
-    (void)profile;
-    return 0;
+    char line[64];
+    char* endptr = NULL;
+
+    if (profile == NULL) {
+        return 0;
+    }
+
+    FILE* fp = fopen(PROFILE_FILE, "r");
+    if (fp == NULL) {
+        return 0;
+    }
+
+    // get name
+    if (fgets(profile->name, sizeof(profile->name), fp) == NULL) {
+        fclose(fp);
+        return 0;
+    }
+
+    profile->name[strcspn(profile->name, "\r\n")] = '\0';
+    if (profile->name[0] == '\0') {
+        fclose(fp);
+        return 0;
+    }
+
+
+    // get pin
+    if (fgets(line, sizeof(line), fp) == NULL) {
+        fclose(fp);
+        return 0;
+    }
+
+    line[strcspn(line, "\r\n")] = '\0';
+    if (strlen(line) != PIN_LEN - 1) {
+        fclose(fp);
+        return 0;
+    }
+    memcpy(profile->pin, line, PIN_LEN);
+
+    //get budget
+    if (fgets(line, sizeof(line), fp) == NULL) {
+        fclose(fp);
+        return 0;
+    }
+
+    line[strcspn(line, "\r\n")] = '\0';
+
+    errno = 0;
+    profile->monthlyBudget = strtod(line, &endptr);
+    if (errno == ERANGE || line[0] == '\0' || *endptr != '\0' || !(profile->monthlyBudget > 0.0)) {
+        fclose(fp);
+        return 0;
+    }
+
+    fclose(fp);
+    return 1;
 }
 
 int saveUserProfile(const UserProfile *profile) {
-    /* TODO: Save UserProfile fields to PROFILE_FILE.
-     * Return 1 on success, 0 on failure.
-     */
-    (void)profile;
-    return 0;
+    if (profile == NULL) {
+        return 0;
+    }
+
+    FILE* fp = fopen(PROFILE_FILE, "w");
+    if (fp == NULL) {
+        return 0;
+    }
+
+    fprintf(fp, "%s\n", profile->name);
+    fprintf(fp, "%s\n", profile->pin);
+    fprintf(fp, "%.2f\n", profile->monthlyBudget);
+
+    fclose(fp);
+    return 1;
 }
 
 void registerUser(UserProfile *profile) {
@@ -37,6 +97,10 @@ void registerUser(UserProfile *profile) {
         }
     }
     profile->monthlyBudget = getSafeDouble("Enter your preferred monthly budget: ", 1.00, 9999.99);
+
+    if (!saveUserProfile(profile)) {
+        printf("Failed to save user profile.\n");
+    }
 }
 
 int authenticateUser(const UserProfile *profile) {
