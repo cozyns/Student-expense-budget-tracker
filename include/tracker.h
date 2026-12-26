@@ -7,11 +7,12 @@
 #endif
 
 #include <ctype.h>
+#include <errno.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#include <errno.h>
 
 /* =========================================================================
  * System Limits & File Paths
@@ -70,6 +71,7 @@ typedef struct {
  * Shared Console Helpers (src/main.c)
  * ========================================================================= */
 void setConsoleColor(ConsoleColor color);
+void printError(const char *fmt, ...);
 void pauseScreen(void);
 
 /* =========================================================================

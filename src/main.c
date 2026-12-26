@@ -93,21 +93,21 @@ int main(void) {
         registerUser(&profile);
     } else {
         if (!authenticateUser(&profile)) {
-            setConsoleColor(COLOR_RED);
-            printf("\nToo many failed PIN attempts. Exiting for security.\n");
-            setConsoleColor(COLOR_DEFAULT);
+            printError("\nToo many failed PIN attempts. Exiting for security.\n");
             return 1;
         }
     }
 
     loadExpenses(expenses, &expenseCount, &nextId);
 
-    clearScreen();
-    printBanner();
-
     do {
+        clearScreen();
+        printBanner();
+
         printMainMenu(&profile);
         choice = getSafeInt("Select an option (0-9): ", 0, 9);
+
+        clearScreen();
 
         switch (choice) {
             case 1:
@@ -141,8 +141,12 @@ int main(void) {
                 printf("\nSaving and exiting. Goodbye!\n");
                 break;
             default:
-                printf("\nInvalid selection.\n");
+                printError("\nInvalid selection.\n");
                 break;
+        }
+
+        if (choice != 0) {
+            pauseScreen();
         }
     } while (choice != 0);
 

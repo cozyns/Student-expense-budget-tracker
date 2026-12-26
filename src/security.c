@@ -93,13 +93,13 @@ void registerUser(UserProfile *profile) {
             break;
         }
         else {
-            printf("PINs do not match. Please try again.\n");
+            printError("PINs do not match. Please try again.\n");
         }
     }
     profile->monthlyBudget = getSafeDouble("Enter your preferred monthly budget: ", 1.00, 9999.99);
 
     if (!saveUserProfile(profile)) {
-        printf("Failed to save user profile.\n");
+        printError("Failed to save user profile.\n");
     }
 }
 
@@ -119,7 +119,7 @@ int authenticateUser(const UserProfile *profile) {
         }
 
         if (--attempts > 0) {
-            printf("Incorrect PIN. %d attempt(s) remaining. \n", attempts);
+            printError("Incorrect PIN. %d attempt(s) remaining.\n", attempts);
         }
     }
     return 0;
@@ -130,41 +130,51 @@ void updateMonthlyBudget(UserProfile *profile) {
     char line[64];
 
     if (profile == NULL) {
-        return 0;
+        return;
     }
 
-    newBudget = getSafeDouble("Update your Monthly budget: ", 1.00, 9999.99);
+    setConsoleColor(COLOR_CYAN);
+    printf("Current monthly budget: %.2f\n", profile->monthlyBudget);
+    setConsoleColor(COLOR_DEFAULT);
 
-    if (newBudget > profile->monthlyBudget) {
-        printf("Consider your budget.Stick to your budget to maintain finantial health.\n");
+    newBudget = getSafeDouble("Update your Monthly budget (0 to cancel): ", 0.00, 9999.99);
 
-        while (1) {
-            getSafeString("Are you sure you want to increase it? (y/n): ", line, sizeof(line));
+    if (newBudget != 0) {
 
-            char confirmChanges = (char)tolower((unsigned char)line[0]);
-            if (line[1] == '\0' && confirmChanges == 'y') {
-                profile->monthlyBudget = newBudget;
-                break;
+        if (newBudget > profile->monthlyBudget) {
+            setConsoleColor(COLOR_YELLOW);
+            printf("Consider your budget. Stick to your budget to maintain financial health.\n");
+            setConsoleColor(COLOR_DEFAULT);
+
+            while (1) {
+                getSafeString("Are you sure you want to increase it? (y/n): ", line, sizeof(line));
+
+                char confirmChanges = (char)tolower((unsigned char)line[0]);
+                if (line[1] == '\0' && confirmChanges == 'y') {
+                    profile->monthlyBudget = newBudget;
+                    break;
+                }
+                else if (line[1] == '\0' && confirmChanges == 'n') {
+                    return;
+                }
+                else {
+                    printError("Invalid choice. Please enter 'y' or 'n'.\n");
+                }
             }
-            else if (line[1] == '\0' && confirmChanges == 'n') {
-                return;
-            }
-            else {
-                printf("Invalid choice. Please enter 'y' or 'n'.\n");
-            }
+        }
+        else {
+            profile->monthlyBudget = newBudget;
         }
     }
     else {
-        profile->monthlyBudget = newBudget;
+        return;
     }
 
     if (saveUserProfile(profile)) {
-        printf("Monthly budget updated to RM % .2f.\n", profile->monthlyBudget);
+        printf("Monthly budget updated to RM %.2f\n", profile->monthlyBudget);
     }
     else {
-        setConsoleColor(COLOR_RED);
-        printf("Warning: Budget updated in memory, but failed to save to file.\n");
-        setConsoleColor(COLOR_DEFAULT);
+        printError("Warning: Budget updated in memory, but failed to save to file.\n");
     }
 }
 
@@ -184,6 +194,15 @@ static void clearInputBuffer(void) {
     while ((c = getchar()) != '\n' && c != EOF) {}
 }
 
+void printError(const char* fmt, ...) {
+    va_list args;
+    setConsoleColor(COLOR_RED);
+    va_start(args, fmt);
+    vprintf(fmt, args);
+    va_end(args);
+    setConsoleColor(COLOR_DEFAULT);
+}
+
 int getSafeInt(const char *prompt, int min, int max) {
     char line[64];
     char *endptr = NULL;
@@ -196,20 +215,20 @@ int getSafeInt(const char *prompt, int min, int max) {
         }
         if (strchr(line, '\n') == NULL) {
             clearInputBuffer();
-            printf("Input too long. Please try again.\n");
+            printError("Input too long. Please try again.\n");
             continue;
         }
 
         line[strcspn(line, "\r\n")] = '\0';
         if (line[0] == '\0') {
-            printf("Input cannot be empty. Please enter a number (%d-%d).\n", min, max);
+            printError("Input cannot be empty. Please enter a number (%d-%d).\n", min, max);
             continue;
         }
 
         errno = 0;
         value = strtol(line, &endptr, 10);
         if (errno == ERANGE || isspace((unsigned char)line[0]) || *endptr != '\0' || value < min || value > max) {
-            printf("Invalid input. Enter a whole number between %d and %d.\n", min, max);
+            printError("Invalid input. Enter a whole number between %d and %d.\n", min, max);
             continue;
         }
         return (int)value;
@@ -228,20 +247,20 @@ double getSafeDouble(const char *prompt, double min, double max) {
         }
         if (strchr(line, '\n') == NULL) {
             clearInputBuffer();
-            printf("Input too long. Please try again.\n");
+            printError("Input too long. Please try again.\n");
             continue;
         }
 
         line[strcspn(line, "\r\n")] = '\0';
         if (line[0] == '\0') {
-            printf("Input cannot be empty. Please enter a number (%.2f-%.2f).\n", min, max);
+            printError("Input cannot be empty. Please enter a number (%.2f-%.2f).\n", min, max);
             continue;
         }
 
         errno = 0;
         value = strtod(line, &endptr);
         if (errno == ERANGE || isspace((unsigned char)line[0]) || *endptr != '\0' || !(value >= min && value <= max)) {
-            printf("Invalid input. Enter a number between %.2f and %.2f.\n", min, max);
+            printError("Invalid input. Enter a number between %.2f and %.2f.\n", min, max);
             continue;
         }
         return value;
@@ -261,13 +280,13 @@ void getSafeString(const char *prompt, char *buffer, size_t size) {
         }
         if (strchr(buffer, '\n') == NULL) {
             clearInputBuffer();
-            printf("Input too long (max %lu characters). Please try again.\n", (unsigned long)(size - 1));
+            printError("Input too long (max %lu characters). Please try again.\n", (unsigned long)(size - 1));
             continue;
         }
 
         buffer[strcspn(buffer, "\r\n")] = '\0';
         if (buffer[0] == '\0' || isspace((unsigned char)buffer[0])) {
-            printf("Input cannot be empty or start with a space. Please try again.\n");
+            printError("Input cannot be empty or start with a space. Please try again.\n");
             continue;
         }
         return;
@@ -289,13 +308,13 @@ void getSafePin(const char *prompt, char *pinBuffer, size_t size) {
         }
         if (strchr(line, '\n') == NULL) {
             clearInputBuffer();
-            printf("PIN must be exactly %d digits.\n", PIN_LEN - 1);
+            printError("PIN must be exactly %d digits.\n", PIN_LEN - 1);
             continue;
         }
 
         line[strcspn(line, "\r\n")] = '\0';
         if (strlen(line) != PIN_LEN - 1) {
-            printf("PIN must be exactly %d digits.\n", PIN_LEN - 1);
+            printError("PIN must be exactly %d digits.\n", PIN_LEN - 1);
             continue;
         }
 
@@ -307,7 +326,7 @@ void getSafePin(const char *prompt, char *pinBuffer, size_t size) {
             }
         }
         if (!is_all_digit) {
-            printf("PIN must contain digits only (0-9).\n");
+            printError("PIN must contain digits only (0-9).\n");
             continue;
         }
 
