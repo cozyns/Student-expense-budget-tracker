@@ -104,12 +104,25 @@ void registerUser(UserProfile *profile) {
 }
 
 int authenticateUser(const UserProfile *profile) {
-    /* TODO: Allow up to MAX_PIN_ATTEMPTS (3) tries to match profile->pin.
-     * Return 1 if authenticated, 0 if locked out.
-     */
-    (void)profile;
-    printf("[TODO - Module 1] authenticateUser() stub.\n");
-    return 1;
+    char pinCheck[PIN_LEN];
+    int attempts = MAX_PIN_ATTEMPTS;
+
+    if (profile == NULL) {
+        return 0;
+    }
+
+    for (int i = 0; i < MAX_PIN_ATTEMPTS; i++) {
+        getSafePin("Enter 4 digit PIN: ", pinCheck, sizeof(pinCheck));
+
+        if (strcmp(pinCheck, profile->pin) == 0) {
+            return 1;
+        }
+
+        if (--attempts > 0) {
+            printf("Incorect PIN. %d attemp(s) remaining. \n", attempts);
+        }
+    }
+    return 0;
 }
 
 void updateMonthlyBudget(UserProfile *profile) {
