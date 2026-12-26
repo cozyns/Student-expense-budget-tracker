@@ -119,16 +119,53 @@ int authenticateUser(const UserProfile *profile) {
         }
 
         if (--attempts > 0) {
-            printf("Incorect PIN. %d attemp(s) remaining. \n", attempts);
+            printf("Incorrect PIN. %d attempt(s) remaining. \n", attempts);
         }
     }
     return 0;
 }
 
 void updateMonthlyBudget(UserProfile *profile) {
-    /* TODO: Prompt for a new positive monthly budget and saveUserProfile(). */
-    (void)profile;
-    printf("[TODO - Module 1] updateMonthlyBudget() not yet implemented.\n");
+    double newBudget;
+    char line[64];
+
+    if (profile == NULL) {
+        return 0;
+    }
+
+    newBudget = getSafeDouble("Update your Monthly budget: ", 1.00, 9999.99);
+
+    if (newBudget > profile->monthlyBudget) {
+        printf("Consider your budget.Stick to your budget to maintain finantial health.\n");
+
+        while (1) {
+            getSafeString("Are you sure you want to increase it? (y/n): ", line, sizeof(line));
+
+            char confirmChanges = (char)tolower((unsigned char)line[0]);
+            if (line[1] == '\0' && confirmChanges == 'y') {
+                profile->monthlyBudget = newBudget;
+                break;
+            }
+            else if (line[1] == '\0' && confirmChanges == 'n') {
+                return;
+            }
+            else {
+                printf("Invalid choice. Please enter 'y' or 'n'.\n");
+            }
+        }
+    }
+    else {
+        profile->monthlyBudget = newBudget;
+    }
+
+    if (saveUserProfile(profile)) {
+        printf("Monthly budget updated to RM % .2f.\n", profile->monthlyBudget);
+    }
+    else {
+        setConsoleColor(COLOR_RED);
+        printf("Warning: Budget updated in memory, but failed to save to file.\n");
+        setConsoleColor(COLOR_DEFAULT);
+    }
 }
 
 void getCurrentDate(char *buffer, size_t size) {
