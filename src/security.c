@@ -137,37 +137,43 @@ void updateMonthlyBudget(UserProfile *profile) {
     printf("Current monthly budget: %.2f\n", profile->monthlyBudget);
     setConsoleColor(COLOR_DEFAULT);
 
-    newBudget = getSafeDouble("Update your Monthly budget (0 to cancel): ", 0.00, 9999.99);
+    while (1) {
+        newBudget = getSafeDouble("Update your Monthly budget (0 to cancel): ", 0.00, 9999.99);
 
-    if (newBudget != 0) {
-
-        if (newBudget > profile->monthlyBudget) {
-            setConsoleColor(COLOR_YELLOW);
-            printf("Consider your budget. Stick to your budget to maintain financial health.\n");
-            setConsoleColor(COLOR_DEFAULT);
-
-            while (1) {
-                getSafeString("Are you sure you want to increase it? (y/n): ", line, sizeof(line));
-
-                char confirmChanges = (char)tolower((unsigned char)line[0]);
-                if (line[1] == '\0' && confirmChanges == 'y') {
-                    profile->monthlyBudget = newBudget;
-                    break;
-                }
-                else if (line[1] == '\0' && confirmChanges == 'n') {
-                    return;
-                }
-                else {
-                    printError("Invalid choice. Please enter 'y' or 'n'.\n");
-                }
-            }
+        if (newBudget == 0.00) {
+            printf("Update canceled.\n");
+            return;
         }
-        else {
-            profile->monthlyBudget = newBudget;
+        if (newBudget < 1) {
+            printError("Minimum budget is RM 1.00 (or enter 0 to cancel).\n");
+            continue;
+        }
+        break;
+    }
+
+    if (newBudget > profile->monthlyBudget) {
+        setConsoleColor(COLOR_YELLOW);
+        printf("Consider your budget. Stick to your budget to maintain financial health.\n");
+        setConsoleColor(COLOR_DEFAULT);
+
+        while (1) {
+            getSafeString("Are you sure you want to increase it? (y/n): ", line, sizeof(line));
+
+            char confirmChanges = (char)tolower((unsigned char)line[0]);
+            if (line[1] == '\0' && confirmChanges == 'y') {
+                profile->monthlyBudget = newBudget;
+                break;
+            }
+            else if (line[1] == '\0' && confirmChanges == 'n') {
+                return;
+            }
+            else {
+                printError("Invalid choice. Please enter 'y' or 'n'.\n");
+            }
         }
     }
     else {
-        return;
+        profile->monthlyBudget = newBudget;
     }
 
     if (saveUserProfile(profile)) {
