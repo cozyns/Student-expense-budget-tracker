@@ -111,6 +111,8 @@ int authenticateUser(const UserProfile *profile) {
         return 0;
     }
 
+    printf("Welcom back, %s\n\n", profile->name);
+
     for (int i = 0; i < MAX_PIN_ATTEMPTS; i++) {
         getSafePin("Enter 4 digit PIN: ", pinCheck, sizeof(pinCheck));
 
