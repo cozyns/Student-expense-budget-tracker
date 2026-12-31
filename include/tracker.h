@@ -72,6 +72,7 @@ typedef struct {
  * ========================================================================= */
 void setConsoleColor(ConsoleColor color);
 void printError(const char *fmt, ...);
+void clearScreen(void);
 void pauseScreen(void);
 
 /* =========================================================================

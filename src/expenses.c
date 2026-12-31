@@ -65,6 +65,8 @@ void addExpense(Expense expenses[], int *count, int *nextId) {
         return;
     }
 
+    printf("New expenses:\n\n");
+
     item.id = *nextId;
     getCurrentDate(item.date, sizeof(item.date));
 
@@ -104,23 +106,74 @@ void addExpense(Expense expenses[], int *count, int *nextId) {
 }
 
 void viewExpenses(const Expense expenses[], int count) {
+    const int PAGE_SIZE = 10;
+    int page = 0;
+    int totalPages;
+    char nav[16];
+
     if (expenses == NULL || count <= 0) {
         printError("No expenses recorded yet.\n");
         return;
     }
 
-    printf("\n%-4s %-12s %-16s %-25s %10s\n", "ID", "Date", "Category", "Description", "Amount");
-    printf("-----------------------------------------------------------------------\n");
+    totalPages = (count + PAGE_SIZE - 1) / PAGE_SIZE;
 
-    for (int i = 0; i < count; i++) {
-        printf("%-4d %-12s %-16s %-25s RM %7.2f\n",
+    while (1) {
+        int start = page * PAGE_SIZE;
+        int end = start + PAGE_SIZE;
+        if (end > count) {
+            end = count;
+        }
+
+        if (totalPages > 1) {
+            clearScreen();
+        }
+
+        printf("\n%-4s %-12s %-16s %-25s %10s\n", "ID", "Date", "Category", "Description", "Amount");
+        printf("-----------------------------------------------------------------------\n");
+
+        for (int i = start; i < end; i++) {
+            printf("%-4d %-12s %-16s %-25s RM %7.2f\n",
                 expenses[i].id,
                 expenses[i].date,
                 getCategoryName(expenses[i].category),
                 expenses[i].description,
                 expenses[i].amount);
+        }
+        printf("-----------------------------------------------------------------------\n");
+        printf("Page %d of %d | Showing %d-%d of %d\n",
+            page + 1, totalPages, start + 1, end, count);
+
+        if (totalPages == 1) {
+            return;
+        }
+
+        while (1) {
+            getSafeString("[N] Next  [P] Prev  [Q] Continue/Done: ", nav, sizeof(nav));
+            char cmd = (char)tolower((unsigned char)nav[0]);
+
+            if (nav[1] == '\0' && cmd == 'n') {
+                if (page < totalPages - 1) {
+                    page++;
+                    break;
+                }
+                printError("Already on the last page.\n");
+            }
+            else if (nav[1] == '\0' && cmd == 'p') {
+                if (page > 0) {
+                    page--;
+                    break;
+                }
+                printError("Already on the first page.\n");
+            }
+            else if (nav[1] == '\0' && cmd == 'q') {
+                return;
+            }
+            else {
+                printError("Invalid choice. Enter N, P, or Q.\n");
+            }
+        }
     }
-    printf("-----------------------------------------------------------------------\n");
 }
 
 static int findExpenseById(const Expense expenses[], int count, int targetId) {
@@ -136,6 +189,8 @@ void editExpense(Expense expenses[], int count) {
     int id, idx, catChoice;
     char inputDesc[MAX_DESC_LEN];
     double newAmount;
+
+    printf("Edit expenses:\n");
 
     if (expenses == NULL || count <= 0) {
         printError("No expenses to edit yet.\n");
@@ -158,11 +213,24 @@ void editExpense(Expense expenses[], int count) {
         break;
     }
 
+    clearScreen();
+
+    printf("Editing:\n");
+    printf("\n%-4s %-12s %-16s %-25s %10s\n", "ID", "Date", "Category", "Description", "Amount");
+    printf("-----------------------------------------------------------------------\n");
+    printf("%-4d %-12s %-16s %-25s RM %7.2f\n",
+        expenses[idx].id,
+        expenses[idx].date,
+        getCategoryName(expenses[idx].category),
+        expenses[idx].description,
+        expenses[idx].amount);
+    printf("-----------------------------------------------------------------------\n");
+
     for (int i = 0; i < NUM_CATEGORIES; i++) {
         printf("%d. %s\n", i + 1, CATEGORY_NAMES[i]);
     }
 
-    catChoice = getSafeInt("Enter new category (1-6) (0 to skip): ", 0, NUM_CATEGORIES) - 1;
+    catChoice = getSafeInt("\nEnter new category (1-6) (0 to skip): ", 0, NUM_CATEGORIES) - 1;
     if (catChoice != -1) {
         expenses[idx].category = catChoice;
     }
@@ -203,12 +271,14 @@ void editExpense(Expense expenses[], int count) {
 void deleteExpense(Expense expenses[], int *count) {
     int id, idx;
 
-    viewExpenses(expenses, *count);
+    printf("Delete expenses:\n");
 
     if (expenses == NULL || *count <= 0) {
         printError("No expenses to delete yet.\n");
         return;
     }
+
+    viewExpenses(expenses, *count);
 
     while (1) {
         id = getSafeInt("\nEnter expenses ID to delete (0 to cancel): ", 0, MAX_EXPENSES);

@@ -65,7 +65,7 @@ void setConsoleColor(ConsoleColor color) {
 #endif
 }
 
-static void clearScreen(void) {
+void clearScreen(void) {
     printf("\033[2J\033[H");
     fflush(stdout);
 }
